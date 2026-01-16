@@ -9,23 +9,20 @@ const mockContracts: Contract[] = [
     rentalId: '1',
     clientId: '1',
     status: 'signed',
-    signedDate: '2024-01-14',
-    yousignDocumentId: 'doc_123456'
+    signedDate: '2024-01-14'
   },
   {
     id: '2',
     rentalId: '2',
     clientId: '2',
     status: 'signed',
-    signedDate: '2024-01-19',
-    yousignDocumentId: 'doc_789012'
+    signedDate: '2024-01-19'
   },
   {
     id: '3',
     rentalId: '3',
     clientId: '3',
-    status: 'pending',
-    yousignDocumentId: 'doc_345678'
+    status: 'pending'
   }
 ];
 

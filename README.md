@@ -29,8 +29,8 @@ L'application sera accessible sur `http://localhost:5173`
 ## 🔐 Authentification
 
 Identifiants de test :
-- **Email**: `admin@rental-auto.com`
-- **Mot de passe**: `admin123`
+- **Email**: `admin@rentalauto.fr`
+- **Mot de passe**: `adminDerrick`
 
 ## 📁 Structure du projet
 
@@ -56,8 +56,7 @@ src/
 │   ├── vehicles.service.ts
 │   ├── rentals.service.ts
 │   ├── contracts.service.ts
-│   ├── dashboard.service.ts
-│   └── yousign.service.ts
+│   └── dashboard.service.ts
 └── types/           # Types TypeScript
     └── index.ts
 ```
@@ -76,7 +75,7 @@ src/
 
 ### Locations
 - Gestion des locations
-- Filtres par statut (Actif, Bloqué, En attente)
+- Filtres par statut (Actif, Passée, En attente)
 - Export/Import (préparé)
 
 ### Véhicules
@@ -87,25 +86,11 @@ src/
 ### Contrats
 - Liste des contrats signés
 - Statut de signature
-- Intégration Yousign (préparée)
+- Gestion manuelle des contrats
 
 ### Paramètres
 - Informations de l'entreprise
-- Configuration Yousign
 - Paramètres généraux
-
-## 🔌 Intégration Yousign
-
-L'application est préparée pour l'intégration Yousign :
-
-- Service mocké dans `services/yousign.service.ts`
-- Architecture prête pour le webhook réel
-- Simulation du flux de signature électronique
-
-Pour l'intégration réelle, il faudra :
-1. Remplacer le service mocké par l'API Yousign
-2. Configurer le webhook backend
-3. Mettre à jour les services pour utiliser l'API réelle
 
 ## 🏗️ Architecture
 
@@ -123,7 +108,6 @@ Pour l'intégration réelle, il faudra :
 ## 🚧 Prochaines étapes
 
 - [ ] Connexion à un backend réel
-- [ ] Intégration Yousign complète
 - [ ] Tests unitaires
 - [ ] Tests d'intégration
 - [ ] Optimisations de performance

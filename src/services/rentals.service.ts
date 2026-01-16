@@ -105,6 +105,25 @@ export const rentalsService = {
       throw new Error('Location non trouvée');
     }
     mockRentals.splice(index, 1);
+  },
+
+  getByClientId: async (clientId: string): Promise<Rental[]> => {
+    await delay(300);
+    const clientRentals = mockRentals.filter(r => r.clientId === clientId);
+    
+    // Enrichir avec les données client et véhicule
+    for (const rental of clientRentals) {
+      if (!rental.client) {
+        const client = await clientsService.getById(rental.clientId);
+        if (client) rental.client = client;
+      }
+      if (!rental.vehicle) {
+        const vehicle = await vehiclesService.getById(rental.vehicleId);
+        if (vehicle) rental.vehicle = vehicle;
+      }
+    }
+    
+    return clientRentals;
   }
 };
 

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clientsService } from '../services/clients.service';
 import type { Client } from '../types';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye } from 'lucide-react';
 
 export const Clients = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [viewingClient, setViewingClient] = useState<Client | null>(null);
   const queryClient = useQueryClient();
 
   const { data: clients, isLoading } = useQuery({
@@ -99,16 +101,28 @@ export const Clients = () => {
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => {
+                        setViewingClient(client);
+                        setIsViewModalOpen(true);
+                      }}
+                      className="text-gray-600 hover:text-gray-900"
+                      title="Voir le profil"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
                         setEditingClient(client);
                         setIsModalOpen(true);
                       }}
                       className="text-blue-600 hover:text-blue-900"
+                      title="Modifier"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(client.id)}
                       className="text-red-600 hover:text-red-900"
+                      title="Supprimer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -129,6 +143,16 @@ export const Clients = () => {
           }}
         />
       )}
+
+      {isViewModalOpen && viewingClient && (
+        <ClientViewModal
+          client={viewingClient}
+          onClose={() => {
+            setIsViewModalOpen(false);
+            setViewingClient(null);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -143,6 +167,7 @@ const ClientModal = ({ client, onClose }: ClientModalProps) => {
     firstName: client?.firstName || '',
     lastName: client?.lastName || '',
     dateOfBirth: client?.dateOfBirth || '',
+    birthPlace: client?.birthPlace || '',
     address: client?.address || '',
     licenseNumber: client?.licenseNumber || '',
     licenseDate: client?.licenseDate || '',
@@ -212,17 +237,32 @@ const ClientModal = ({ client, onClose }: ClientModalProps) => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Date de naissance *
-            </label>
-            <input
-              type="date"
-              required
-              value={formData.dateOfBirth}
-              onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Date de naissance *
+              </label>
+              <input
+                type="date"
+                required
+                value={formData.dateOfBirth}
+                onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Lieu de naissance *
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.birthPlace}
+                onChange={(e) => setFormData({ ...formData, birthPlace: e.target.value })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+                placeholder="Ville, Pays"
+              />
+            </div>
           </div>
 
           <div>
@@ -306,6 +346,103 @@ const ClientModal = ({ client, onClose }: ClientModalProps) => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  );
+};
+
+interface ClientViewModalProps {
+  client: Client;
+  onClose: () => void;
+}
+
+const ClientViewModal = ({ client, onClose }: ClientViewModalProps) => {
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('fr-FR');
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">Profil du client</h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="space-y-6">
+          {/* Informations personnelles */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Informations personnelles</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Prénom</label>
+                <p className="text-sm text-gray-900">{client.firstName}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Nom</label>
+                <p className="text-sm text-gray-900">{client.lastName}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Date de naissance</label>
+                <p className="text-sm text-gray-900">{formatDate(client.dateOfBirth)}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Lieu de naissance</label>
+                <p className="text-sm text-gray-900">{client.birthPlace || '-'}</p>
+              </div>
+              <div className="col-span-2">
+                <label className="block text-sm font-medium text-gray-500 mb-1">Adresse</label>
+                <p className="text-sm text-gray-900">{client.address}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Informations de contact */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Informations de contact</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Email</label>
+                <p className="text-sm text-gray-900">{client.email || '-'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Téléphone</label>
+                <p className="text-sm text-gray-900">{client.phone || '-'}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Informations du permis */}
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Informations du permis</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Numéro de permis</label>
+                <p className="text-sm text-gray-900">{client.licenseNumber}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-500 mb-1">Date d'obtention</label>
+                <p className="text-sm text-gray-900">{formatDate(client.licenseDate)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-4">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

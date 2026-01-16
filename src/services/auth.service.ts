@@ -1,8 +1,8 @@
 // Service d'authentification mocké avec JWT
 
 const MOCK_ADMIN_CREDENTIALS = {
-  email: 'admin@rental-auto.com',
-  password: 'admin123'
+  email: 'admin@rentalauto.fr',
+  password: 'adminDerrick'
 };
 
 export interface AuthResponse {

@@ -3,6 +3,7 @@ export interface Client {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  birthPlace: string;
   address: string;
   licenseNumber: string;
   licenseDate: string;
@@ -20,6 +21,9 @@ export interface Vehicle {
   year?: number;
   color?: string;
   mileage?: number;
+  price?: number;
+  transmission?: 'manual' | 'automatic';
+  deposit?: number;
 }
 
 export interface Rental {
@@ -29,9 +33,11 @@ export interface Rental {
   startDate: string;
   endDate: string;
   deposit: number;
-  depositStatus: 'paid' | 'pending';
-  status: 'active' | 'blocked' | 'pending';
+  depositStatus: 'paid' | 'pending' | 'none';
+  status: 'active' | 'passed' | 'pending' | 'returned';
   totalPrice?: number;
+  isReturned?: boolean;
+  comment?: string;
   client?: Client;
   vehicle?: Vehicle;
 }
@@ -42,7 +48,6 @@ export interface Contract {
   clientId: string;
   status: 'signed' | 'pending';
   signedDate?: string;
-  yousignDocumentId?: string;
   rental?: Rental;
   client?: Client;
 }
@@ -66,7 +71,5 @@ export interface CompanySettings {
   phone: string;
   email: string;
   siret?: string;
-  yousignApiKey?: string;
-  yousignEnvironment?: 'production' | 'sandbox';
 }
 
