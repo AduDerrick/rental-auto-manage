@@ -10,7 +10,6 @@ export const Vehicles = () => {
   const [statusFilter, setStatusFilter] = useState<VehicleStatus>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
-  const queryClient = useQueryClient();
 
   const { data: vehicles, isLoading } = useQuery({
     queryKey: ['vehicles'],

@@ -447,4 +447,3 @@ const ClientViewModal = ({ client, onClose }: ClientViewModalProps) => {
     </div>
   );
 };
-

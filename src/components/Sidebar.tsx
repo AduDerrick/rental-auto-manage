@@ -6,10 +6,8 @@ import {
   FileText,
   Settings,
   ClipboardList,
-  Menu,
   X
 } from 'lucide-react';
-import { useState } from 'react';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
