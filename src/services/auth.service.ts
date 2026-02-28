@@ -1,9 +1,4 @@
-// Service d'authentification mocké avec JWT
-
-const MOCK_ADMIN_CREDENTIALS = {
-  email: 'admin@rentalauto.fr',
-  password: 'adminDerrick'
-};
+import { supabase } from '../lib/supabase';
 
 export interface AuthResponse {
   token: string;
@@ -14,72 +9,53 @@ export interface AuthResponse {
   };
 }
 
-// Génère un JWT mocké simple (base64)
-function generateMockToken(email: string): string {
-  const payload = {
-    email,
-    role: 'admin',
-    exp: Date.now() + 24 * 60 * 60 * 1000 // 24h
-  };
-  return btoa(JSON.stringify(payload));
-}
-
-// Décode le token mocké
-function decodeMockToken(token: string): any {
-  try {
-    return JSON.parse(atob(token));
-  } catch {
-    return null;
-  }
-}
-
 export const authService = {
   login: async (email: string, password: string): Promise<AuthResponse> => {
-    // Simule un délai réseau
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    if (
-      email === MOCK_ADMIN_CREDENTIALS.email &&
-      password === MOCK_ADMIN_CREDENTIALS.password
-    ) {
-      const token = generateMockToken(email);
-      localStorage.setItem('auth_token', token);
-      
-      return {
-        token,
-        user: {
-          id: '1',
-          email,
-          role: 'admin'
-        }
-      };
-    }
-
-    throw new Error('Identifiants invalides');
-  },
-
-  logout: (): void => {
-    localStorage.removeItem('auth_token');
-  },
-
-  getCurrentUser: (): { email: string; role: string } | null => {
-    const token = localStorage.getItem('auth_token');
-    if (!token) return null;
-
-    const decoded = decodeMockToken(token);
-    if (!decoded || decoded.exp < Date.now()) {
-      localStorage.removeItem('auth_token');
-      return null;
-    }
-
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Identifiants invalides' : error.message);
+    if (!data.session?.user) throw new Error('Identifiants invalides');
+    const user = data.session.user;
     return {
-      email: decoded.email,
-      role: decoded.role
+      token: data.session.access_token,
+      user: {
+        id: user.id,
+        email: user.email ?? '',
+        role: 'admin'
+      }
     };
   },
 
-  isAuthenticated: (): boolean => {
-    return authService.getCurrentUser() !== null;
+  logout: async (): Promise<void> => {
+    await supabase.auth.signOut();
+  },
+
+  getSession: async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session;
+  },
+
+  getCurrentUser: async (): Promise<{ email: string; role: string } | null> => {
+    const session = await authService.getSession();
+    if (!session?.user) return null;
+    return {
+      email: session.user.email ?? '',
+      role: 'admin'
+    };
+  },
+
+  onAuthStateChange: (callback: (user: { email: string; role: string } | null) => void) => {
+    return supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.user) {
+        callback(null);
+        return;
+      }
+      callback({
+        email: session.user.email ?? '',
+        role: 'admin'
+      });
+    });
   }
 };
-

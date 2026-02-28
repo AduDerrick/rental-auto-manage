@@ -26,39 +26,44 @@ npm run dev
 
 L'application sera accessible sur `http://localhost:5173`
 
+## 🗄️ Base de données Supabase
+
+L'application utilise **Supabase** pour les données et l'authentification (app dynamique et synchronisée en temps réel).
+
+### Configuration
+
+1. Créez un projet sur [supabase.com](https://supabase.com).
+2. Dans **Settings > API**, copiez l’**URL** et la clé **anon public**.
+3. Créez un fichier `.env` à la racine (voir `.env.example`) :
+   ```env
+   VITE_SUPABASE_URL=https://votre-projet.supabase.co
+   VITE_SUPABASE_ANON_KEY=votre_cle_anon
+   ```
+4. Dans le tableau de bord Supabase, ouvrez **SQL Editor** et exécutez le script :
+   `supabase/migrations/001_initial_schema.sql`
+5. **Auth** : dans **Authentication > Users**, créez un utilisateur (ex. `admin@rentalauto.fr` / mot de passe de votre choix) pour vous connecter à l’app.
+
+Optionnel : pour la **synchronisation temps réel**, activez Realtime sur les tables `clients`, `vehicles`, `rentals`, `contracts` dans **Database > Replication** (ou laissez le script SQL l’ajouter à la publication si disponible).
+
 ## 🔐 Authentification
 
-Identifiants de test :
-- **Email**: `admin@rentalauto.fr`
-- **Mot de passe**: `adminDerrick`
+Utilisez l’utilisateur créé dans Supabase (Auth). Exemple :
+- **Email** : celui de l’utilisateur créé (ex. `admin@rentalauto.fr`)
+- **Mot de passe** : celui défini dans Supabase
 
 ## 📁 Structure du projet
 
 ```
 src/
 ├── components/       # Composants réutilisables
-│   ├── Layout.tsx
-│   ├── Sidebar.tsx
-│   └── ProtectedRoute.tsx
 ├── contexts/         # Contextes React
-│   └── AuthContext.tsx
-├── pages/           # Pages de l'application
-│   ├── Dashboard.tsx
-│   ├── Clients.tsx
-│   ├── Rentals.tsx
-│   ├── Vehicles.tsx
-│   ├── Contracts.tsx
-│   ├── Settings.tsx
-│   └── Login.tsx
-├── services/        # Services API (mockés)
-│   ├── auth.service.ts
-│   ├── clients.service.ts
-│   ├── vehicles.service.ts
-│   ├── rentals.service.ts
-│   ├── contracts.service.ts
-│   └── dashboard.service.ts
-└── types/           # Types TypeScript
-    └── index.ts
+├── hooks/           # Hooks (ex. useRealtimeSync)
+├── lib/              # Client Supabase et mappers
+├── pages/            # Pages de l'application
+├── services/         # Services (Supabase)
+└── types/            # Types TypeScript
+supabase/
+└── migrations/       # Schéma SQL initial
 ```
 
 ## 🎯 Fonctionnalités
@@ -101,13 +106,11 @@ src/
 
 ## 📝 Notes
 
-- Les données sont actuellement mockées (stockées en mémoire)
-- L'authentification utilise un JWT mocké (base64)
-- Pour la production, remplacer les services mockés par des appels API réels
+- Données et auth gérées par **Supabase** (PostgreSQL + Auth + Realtime).
+- Les listes (clients, véhicules, locations, contrats) se mettent à jour en temps réel entre onglets et appareils.
 
 ## 🚧 Prochaines étapes
 
-- [ ] Connexion à un backend réel
 - [ ] Tests unitaires
 - [ ] Tests d'intégration
 - [ ] Optimisations de performance

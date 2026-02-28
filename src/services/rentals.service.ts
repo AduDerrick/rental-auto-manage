@@ -1,129 +1,95 @@
 import type { Rental } from '../types';
+import { supabase } from '../lib/supabase';
 import { clientsService } from './clients.service';
 import { vehiclesService } from './vehicles.service';
+import {
+  dbRentalToRental,
+  rentalToDb,
+  type DbRental
+} from '../lib/supabase-mappers';
 
-// Données mockées de locations
-const mockRentals: Rental[] = [
-  {
-    id: '1',
-    clientId: '1',
-    vehicleId: '2',
-    startDate: '2024-01-15',
-    endDate: '2024-01-25',
-    deposit: 500,
-    depositStatus: 'paid',
-    status: 'active',
-    totalPrice: 800
-  },
-  {
-    id: '2',
-    clientId: '2',
-    vehicleId: '6',
-    startDate: '2024-01-20',
-    endDate: '2024-02-05',
-    deposit: 600,
-    depositStatus: 'paid',
-    status: 'active',
-    totalPrice: 1200
-  },
-  {
-    id: '3',
-    clientId: '3',
-    vehicleId: '1',
-    startDate: '2024-02-01',
-    endDate: '2024-02-10',
-    deposit: 500,
-    depositStatus: 'pending',
-    status: 'pending',
-    totalPrice: 700
-  }
-];
-
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+async function enrichRental(row: DbRental): Promise<Rental> {
+  const [client, vehicle] = await Promise.all([
+    clientsService.getById(row.client_id),
+    vehiclesService.getById(row.vehicle_id)
+  ]);
+  return dbRentalToRental(row, client ?? undefined, vehicle ?? undefined);
+}
 
 export const rentalsService = {
   getAll: async (): Promise<Rental[]> => {
-    await delay(300);
-    const rentals = [...mockRentals];
-    
-    // Enrichir avec les données client et véhicule
-    for (const rental of rentals) {
-      if (!rental.client) {
-        const client = await clientsService.getById(rental.clientId);
-        if (client) rental.client = client;
-      }
-      if (!rental.vehicle) {
-        const vehicle = await vehiclesService.getById(rental.vehicleId);
-        if (vehicle) rental.vehicle = vehicle;
-      }
-    }
-    
-    return rentals;
+    const { data, error } = await supabase
+      .from('rentals')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    const rows = (data as DbRental[]) || [];
+    return Promise.all(rows.map(enrichRental));
   },
 
   getById: async (id: string): Promise<Rental | null> => {
-    await delay(200);
-    const rental = mockRentals.find(r => r.id === id);
-    if (!rental) return null;
-
-    if (!rental.client) {
-      const client = await clientsService.getById(rental.clientId);
-      if (client) rental.client = client;
+    const { data, error } = await supabase
+      .from('rentals')
+      .select('*')
+      .eq('id', id)
+      .single();
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw new Error(error.message);
     }
-    if (!rental.vehicle) {
-      const vehicle = await vehiclesService.getById(rental.vehicleId);
-      if (vehicle) rental.vehicle = vehicle;
-    }
-
-    return rental;
+    return data ? enrichRental(data as DbRental) : null;
   },
 
   create: async (rental: Omit<Rental, 'id'>): Promise<Rental> => {
-    await delay(400);
-    const newRental: Rental = {
-      ...rental,
-      id: Date.now().toString()
-    };
-    mockRentals.push(newRental);
-    return newRental;
+    const insert = rentalToDb(rental) as Omit<DbRental, 'id'>;
+    const { data, error } = await supabase
+      .from('rentals')
+      .insert(insert)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return enrichRental(data as DbRental);
   },
 
   update: async (id: string, rental: Partial<Rental>): Promise<Rental> => {
-    await delay(400);
-    const index = mockRentals.findIndex(r => r.id === id);
-    if (index === -1) {
-      throw new Error('Location non trouvée');
-    }
-    mockRentals[index] = { ...mockRentals[index], ...rental };
-    return mockRentals[index];
+    const update = rentalToDb(rental);
+    const { data, error } = await supabase
+      .from('rentals')
+      .update(update)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return enrichRental(data as DbRental);
   },
 
   delete: async (id: string): Promise<void> => {
-    await delay(300);
-    const index = mockRentals.findIndex(r => r.id === id);
-    if (index === -1) {
-      throw new Error('Location non trouvée');
-    }
-    mockRentals.splice(index, 1);
+    const { error } = await supabase.from('rentals').delete().eq('id', id);
+    if (error) throw new Error(error.message);
   },
 
   getByClientId: async (clientId: string): Promise<Rental[]> => {
-    await delay(300);
-    const clientRentals = mockRentals.filter(r => r.clientId === clientId);
-    
-    // Enrichir avec les données client et véhicule
-    for (const rental of clientRentals) {
-      if (!rental.client) {
-        const client = await clientsService.getById(rental.clientId);
-        if (client) rental.client = client;
-      }
-      if (!rental.vehicle) {
-        const vehicle = await vehiclesService.getById(rental.vehicleId);
-        if (vehicle) rental.vehicle = vehicle;
-      }
-    }
-    
-    return clientRentals;
+    const { data, error } = await supabase
+      .from('rentals')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('start_date', { ascending: false });
+    if (error) throw new Error(error.message);
+    const rows = (data as DbRental[]) || [];
+    return Promise.all(rows.map(enrichRental));
+  },
+
+  subscribe: (onData: () => void) => {
+    const channel = supabase
+      .channel('rentals-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'rentals' },
+        onData
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }
 };
-

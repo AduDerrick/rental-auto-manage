@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { useAuth } from '../contexts/AuthContext';
+import { useRealtimeSync } from '../hooks/useRealtimeSync';
 import { LogOut, Menu } from 'lucide-react';
 
 interface LayoutProps {
@@ -11,6 +12,7 @@ interface LayoutProps {
 export const Layout = ({ children }: LayoutProps) => {
   const { logout, user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  useRealtimeSync();
 
   return (
     <div className="flex min-h-screen bg-gray-50">

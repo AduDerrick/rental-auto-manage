@@ -1,88 +1,79 @@
 import type { Contract } from '../types';
+import { supabase } from '../lib/supabase';
 import { rentalsService } from './rentals.service';
 import { clientsService } from './clients.service';
+import {
+  dbContractToContract,
+  contractToDb,
+  type DbContract
+} from '../lib/supabase-mappers';
 
-// Données mockées de contrats
-const mockContracts: Contract[] = [
-  {
-    id: '1',
-    rentalId: '1',
-    clientId: '1',
-    status: 'signed',
-    signedDate: '2024-01-14'
-  },
-  {
-    id: '2',
-    rentalId: '2',
-    clientId: '2',
-    status: 'signed',
-    signedDate: '2024-01-19'
-  },
-  {
-    id: '3',
-    rentalId: '3',
-    clientId: '3',
-    status: 'pending'
-  }
-];
-
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+async function enrichContract(row: DbContract): Promise<Contract> {
+  const [rental, client] = await Promise.all([
+    rentalsService.getById(row.rental_id),
+    clientsService.getById(row.client_id)
+  ]);
+  return dbContractToContract(row, rental ?? undefined, client ?? undefined);
+}
 
 export const contractsService = {
   getAll: async (): Promise<Contract[]> => {
-    await delay(300);
-    const contracts = [...mockContracts];
-    
-    // Enrichir avec les données location et client
-    for (const contract of contracts) {
-      if (!contract.rental) {
-        const rental = await rentalsService.getById(contract.rentalId);
-        if (rental) contract.rental = rental;
-      }
-      if (!contract.client) {
-        const client = await clientsService.getById(contract.clientId);
-        if (client) contract.client = client;
-      }
-    }
-    
-    return contracts;
+    const { data, error } = await supabase
+      .from('contracts')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    const rows = (data as DbContract[]) || [];
+    return Promise.all(rows.map(enrichContract));
   },
 
   getById: async (id: string): Promise<Contract | null> => {
-    await delay(200);
-    const contract = mockContracts.find(c => c.id === id);
-    if (!contract) return null;
-
-    if (!contract.rental) {
-      const rental = await rentalsService.getById(contract.rentalId);
-      if (rental) contract.rental = rental;
+    const { data, error } = await supabase
+      .from('contracts')
+      .select('*')
+      .eq('id', id)
+      .single();
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw new Error(error.message);
     }
-    if (!contract.client) {
-      const client = await clientsService.getById(contract.clientId);
-      if (client) contract.client = client;
-    }
-
-    return contract;
+    return data ? enrichContract(data as DbContract) : null;
   },
 
   create: async (contract: Omit<Contract, 'id'>): Promise<Contract> => {
-    await delay(400);
-    const newContract: Contract = {
-      ...contract,
-      id: Date.now().toString()
-    };
-    mockContracts.push(newContract);
-    return newContract;
+    const insert = contractToDb(contract) as Omit<DbContract, 'id'>;
+    const { data, error } = await supabase
+      .from('contracts')
+      .insert(insert)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return enrichContract(data as DbContract);
   },
 
   update: async (id: string, contract: Partial<Contract>): Promise<Contract> => {
-    await delay(400);
-    const index = mockContracts.findIndex(c => c.id === id);
-    if (index === -1) {
-      throw new Error('Contrat non trouvé');
-    }
-    mockContracts[index] = { ...mockContracts[index], ...contract };
-    return mockContracts[index];
+    const update = contractToDb(contract);
+    const { data, error } = await supabase
+      .from('contracts')
+      .update(update)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return enrichContract(data as DbContract);
+  },
+
+  subscribe: (onData: () => void) => {
+    const channel = supabase
+      .channel('contracts-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'contracts' },
+        onData
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }
 };
-

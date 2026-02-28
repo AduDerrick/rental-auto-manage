@@ -5,8 +5,9 @@ import { authService } from '../services/auth.service';
 interface AuthContextType {
   isAuthenticated: boolean;
   user: { email: string; role: string } | null;
+  isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -14,13 +15,27 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<{ email: string; role: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const currentUser = authService.getCurrentUser();
-    if (currentUser) {
-      setIsAuthenticated(true);
-      setUser(currentUser);
-    }
+    let mounted = true;
+    authService.getCurrentUser().then((currentUser) => {
+      if (mounted) {
+        setIsAuthenticated(!!currentUser);
+        setUser(currentUser);
+      }
+      setIsLoading(false);
+    });
+    const { data: { subscription } } = authService.onAuthStateChange((authUser) => {
+      if (mounted) {
+        setIsAuthenticated(!!authUser);
+        setUser(authUser);
+      }
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
@@ -29,14 +44,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(response.user);
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await authService.logout();
     setIsAuthenticated(false);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
@@ -49,4 +64,3 @@ export const useAuth = () => {
   }
   return context;
 };
-

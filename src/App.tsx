@@ -21,13 +21,23 @@ const queryClient = new QueryClient({
 });
 
 function AppRoutes() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
   return (
     <Routes>
       <Route
         path="/login"
-        element={isAuthenticated ? <Navigate to="/" replace /> : <Login />}
+        element={
+          isLoading ? (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50">
+              <p className="text-gray-600">Chargement...</p>
+            </div>
+          ) : isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <Login />
+          )
+        }
       />
       <Route
         path="/"
